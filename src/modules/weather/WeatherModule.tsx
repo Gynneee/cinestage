@@ -2,9 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
   BookmarkCheck,
-  CloudRain,
   Droplets,
-  Eye,
   RefreshCw,
   Sparkles,
   Sun,
@@ -27,8 +25,10 @@ import {
   HeroRainOverlay,
   HourlyTempRainChart,
   isRainyHour,
+  PrecipitationVisualCard,
   PressureDial,
   UvArcGauge,
+  VisibilityVisualCard,
   WeatherSceneIcon,
   WindCompassGauge,
 } from "./WeatherVisuals";
@@ -360,36 +360,14 @@ export default function WeatherModule({ project }: { project: Project }) {
                     high={activeHour.cloudHigh}
                   />
 
-                  <div className="card grid flex-1 grid-cols-2 gap-3 p-3.5 text-xs">
-                    <div className="flex flex-col justify-between rounded-xl bg-bg p-3">
-                      <div className="flex items-center gap-1.5 text-[11px] text-dim">
-                        <Eye size={13} className="text-accent" /> Visibility
-                      </div>
-                      <div className="my-2 font-mono text-2xl font-semibold text-ink">
-                        {(activeHour.visibilityM / 1000).toFixed(1)}
-                        <span className="ml-1 text-xs font-normal text-dim">km</span>
-                      </div>
-                      <div className="text-[11px] text-dim">
-                        {activeHour.visibilityM >= 15000
-                          ? "Crystal clear air"
-                          : activeHour.visibilityM >= 6000
-                            ? "Light atmospheric haze"
-                            : "Heavy haze / mist"}
-                      </div>
-                    </div>
-
-                    <div className="flex flex-col justify-between rounded-xl bg-bg p-3">
-                      <div className="flex items-center gap-1.5 text-[11px] text-dim">
-                        <CloudRain size={13} className="text-[#7fb2e5]" /> Precipitation
-                      </div>
-                      <div className="my-2 font-mono text-2xl font-semibold text-ink">
-                        {Math.round(activeHour.precipProb)}
-                        <span className="ml-0.5 text-xs font-normal text-dim">%</span>
-                      </div>
-                      <div className="font-mono text-[11px] text-dim">
-                        {activeHour.precipMm.toFixed(1)} mm/h · {activeDay ? `${activeDay.precipSum.toFixed(1)} mm day` : ""}
-                      </div>
-                    </div>
+                  <div className="card grid flex-1 grid-cols-1 gap-3 p-3.5 text-xs sm:grid-cols-2">
+                    <VisibilityVisualCard visibilityM={activeHour.visibilityM} />
+                    <PrecipitationVisualCard
+                      precipProb={activeHour.precipProb}
+                      precipMm={activeHour.precipMm}
+                      daySum={activeDay?.precipSum}
+                      weatherCode={activeHour.weatherCode}
+                    />
                   </div>
                 </div>
               </div>

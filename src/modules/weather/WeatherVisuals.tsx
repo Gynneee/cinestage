@@ -28,7 +28,7 @@ export function HeroRainOverlay({
 
   // Deterministic drop layout so React renders stay rock-steady without flicker
   const drops = Array.from({ length: count }, (_, i) => {
-    const left = ((i * 29 + 7) % 100);
+    const left = (i * 29 + 7) % 100;
     const delay = -((i * 0.17) % 1.4);
     const dur =
       intensity === "heavy"
@@ -187,7 +187,6 @@ export function HourlyTempRainChart({
     h,
   }));
 
-  // Smooth Catmull-Rom-like quadratic path
   let lineD = `M ${pts[0].x} ${pts[0].y.toFixed(1)}`;
   for (let i = 0; i < pts.length - 1; i++) {
     const p0 = pts[i];
@@ -210,11 +209,9 @@ export function HourlyTempRainChart({
           </linearGradient>
         </defs>
 
-        {/* Temperature fill & smooth curve */}
         <path d={areaD} fill="url(#tempAreaGrad)" />
         <path d={lineD} fill="none" stroke="var(--accent)" strokeWidth="2.5" strokeLinecap="round" />
 
-        {/* Interactive columns */}
         {pts.map(({ x, y, h }, idx) => {
           const active = h.time === selectedTime;
           const rainH = Math.max(h.precipProb > 0 ? 3 : 0, (h.precipProb / 100) * rainMaxH);
@@ -225,15 +222,12 @@ export function HourlyTempRainChart({
 
           return (
             <g key={h.time} onClick={() => onSelectHour(h)} className="cursor-pointer">
-              {/* Invisible wide hit area */}
               <rect x={x - stepX / 2} y={0} width={stepX} height={H} fill="transparent" />
 
-              {/* Subtle rainy column tint */}
               {raining && !active && (
                 <rect x={x - 19} y={8} width={38} height={H - 12} rx={9} fill="#60a5fa" opacity={heavy ? 0.08 : 0.04} />
               )}
 
-              {/* Active vertical guide */}
               {active && (
                 <rect
                   x={x - 20}
@@ -247,7 +241,6 @@ export function HourlyTempRainChart({
                 />
               )}
 
-              {/* Animated falling raindrops directly over rainy hours */}
               {raining && (
                 <g stroke="#7dd3fc" strokeWidth={heavy ? 1.7 : 1.4} strokeLinecap="round">
                   {dropOffsets.map((dx, di) => (
@@ -269,7 +262,6 @@ export function HourlyTempRainChart({
                 </g>
               )}
 
-              {/* Temperature label above point */}
               <text
                 x={x}
                 y={y - 10}
@@ -282,7 +274,6 @@ export function HourlyTempRainChart({
                 {Math.round(h.temp)}°
               </text>
 
-              {/* Node dot */}
               <circle
                 cx={x}
                 cy={y}
@@ -292,7 +283,6 @@ export function HourlyTempRainChart({
                 strokeWidth={2}
               />
 
-              {/* Rain probability bar */}
               <rect
                 x={x - 7}
                 y={rainBase - rainH}
@@ -316,7 +306,6 @@ export function HourlyTempRainChart({
                 </text>
               )}
 
-              {/* Time label */}
               <text
                 x={x}
                 y={H - 8}
@@ -355,7 +344,6 @@ export function WindCompassGauge({ speed, gust, dir }: { speed: number; gust: nu
         <text x="112" y="63" textAnchor="middle" fontSize="9" fontWeight="700" fill="var(--dim)">E</text>
         <text x="60" y="117" textAnchor="middle" fontSize="9" fontWeight="700" fill="var(--dim)">S</text>
         <text x="8" y="63" textAnchor="middle" fontSize="9" fontWeight="700" fill="var(--dim)">W</text>
-        {/* Direction pointer (arrow points in wind travel direction: dir + 180 or from dir) */}
         <g transform={`rotate(${dir} 60 60)`}>
           <line x1="60" y1="22" x2="60" y2="94" stroke="var(--accent)" strokeWidth="2" opacity="0.45" />
           <polygon points="60,16 54,28 66,28" fill="var(--accent)" />
@@ -378,7 +366,7 @@ export function WindCompassGauge({ speed, gust, dir }: { speed: number; gust: nu
 export function UvArcGauge({ uv }: { uv: number }) {
   const clamped = Math.max(0, Math.min(11, uv));
   const frac = clamped / 11;
-  const angle = Math.PI * (1 - frac); // left (PI) to right (0)
+  const angle = Math.PI * (1 - frac);
   const r = 44;
   const cx = 60,
     cy = 62;
@@ -568,6 +556,248 @@ export function CloudLayersVisual({
           </div>
         ))}
       </div>
+    </div>
+  );
+}
+
+/** Animated Atmospheric Visibility Card with depth-of-field horizon ridges & drifting fog/haze bands. */
+export function VisibilityVisualCard({ visibilityM }: { visibilityM: number }) {
+  const km = visibilityM / 1000;
+  const pct = Math.max(4, Math.min(100, (km / 24) * 100));
+  const tier = km >= 15 ? "clear" : km >= 6 ? "haze" : "fog";
+  const badge = tier === "clear" ? "Crystal clear" : tier === "haze" ? "Light haze" : "Dense fog";
+  const tip =
+    tier === "clear"
+      ? "Crisp distant vistas & clean tele-lens contrast"
+      : tier === "haze"
+        ? "Atmospheric haze — great for layered backlight"
+        : "Heavy mist — strong light beams & silhouettes";
+
+  const farPeakOpacity = tier === "clear" ? 0.55 : tier === "haze" ? 0.3 : 0.1;
+  const midPeakOpacity = tier === "clear" ? 0.78 : tier === "haze" ? 0.52 : 0.25;
+  const fogOpacityA = tier === "clear" ? 0.08 : tier === "haze" ? 0.26 : 0.58;
+  const fogOpacityB = tier === "clear" ? 0.05 : tier === "haze" ? 0.18 : 0.45;
+
+  return (
+    <div className="relative flex flex-col justify-between overflow-hidden rounded-xl border border-line/70 bg-bg p-3">
+      <div
+        className="pointer-events-none absolute inset-x-0 top-0 h-20 opacity-45"
+        style={{
+          background:
+            tier === "clear"
+              ? "radial-gradient(ellipse at 70% 0%, rgba(242,171,132,0.22), transparent 72%)"
+              : "radial-gradient(ellipse at 60% 0%, rgba(148,163,184,0.26), transparent 72%)",
+        }}
+      />
+
+      <div className="relative z-10 flex items-center justify-between gap-2 text-[11px]">
+        <span className="font-medium text-dim">Visibility</span>
+        <span
+          className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${
+            tier === "clear"
+              ? "bg-good/15 text-good"
+              : tier === "haze"
+                ? "bg-accent/15 text-accent"
+                : "bg-fill2 text-ink"
+          }`}
+        >
+          {badge}
+        </span>
+      </div>
+
+      {/* Animated Horizon + Fog/Haze Depth Scene */}
+      <div className="relative z-10 my-2 overflow-hidden rounded-lg border border-line/50 bg-card/60">
+        <svg viewBox="0 0 220 74" className="block h-[74px] w-full" preserveAspectRatio="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="visFogGradA" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stopColor="#cbd5e1" stopOpacity="0" />
+              <stop offset="35%" stopColor="#cbd5e1" stopOpacity={fogOpacityA} />
+              <stop offset="68%" stopColor="#e2e8f0" stopOpacity={fogOpacityA * 1.15} />
+              <stop offset="100%" stopColor="#cbd5e1" stopOpacity="0" />
+            </linearGradient>
+            <linearGradient id="visFogGradB" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stopColor="#94a3b8" stopOpacity="0" />
+              <stop offset="50%" stopColor="#cbd5e1" stopOpacity={fogOpacityB} />
+              <stop offset="100%" stopColor="#94a3b8" stopOpacity="0" />
+            </linearGradient>
+          </defs>
+
+          <line x1="0" y1="22" x2="220" y2="22" stroke="var(--line)" strokeDasharray="3 4" opacity="0.45" />
+          <line x1="0" y1="44" x2="220" y2="44" stroke="var(--line)" strokeDasharray="3 4" opacity="0.35" />
+
+          {/* Far mountain range (fades into haze/fog) */}
+          <path
+            d="M0 74 L0 42 L34 24 L68 38 L108 18 L148 36 L186 22 L220 34 L220 74 Z"
+            fill="var(--dim)"
+            opacity={farPeakOpacity}
+          />
+
+          {/* Drifting upper haze band */}
+          <g className="fog-band-b">
+            <rect x="-25" y="18" width="270" height="16" rx="8" fill="url(#visFogGradB)" />
+          </g>
+
+          {/* Midground ridge */}
+          <path
+            d="M0 74 L0 52 L44 38 L92 50 L138 35 L184 48 L220 40 L220 74 Z"
+            fill="var(--fill2)"
+            opacity={midPeakOpacity}
+          />
+
+          {/* Drifting midground fog/mist veil */}
+          <g className="fog-band-a">
+            <rect x="-25" y="34" width="270" height="22" rx="11" fill="url(#visFogGradA)" />
+            {tier === "fog" && <rect x="-20" y="50" width="260" height="18" rx="9" fill="url(#visFogGradA)" />}
+          </g>
+
+          {/* Foreground ridge */}
+          <path d="M0 74 L0 61 L55 54 L118 62 L175 53 L220 59 L220 74 Z" fill="var(--fill)" opacity="0.95" />
+        </svg>
+
+        <div className="absolute left-2.5 top-2 flex items-baseline gap-1">
+          <span className="font-mono text-2xl font-semibold tracking-tight text-ink">{km.toFixed(1)}</span>
+          <span className="text-xs text-dim">km</span>
+        </div>
+      </div>
+
+      <div className="relative z-10 space-y-1.5">
+        <div className="h-1.5 w-full overflow-hidden rounded-full bg-card">
+          <div
+            className="h-full rounded-full transition-[width] duration-300"
+            style={{
+              width: `${pct}%`,
+              background:
+                tier === "clear"
+                  ? "linear-gradient(90deg, #8fd19e, #f2ab84)"
+                  : tier === "haze"
+                    ? "linear-gradient(90deg, #94a3b8, #f2ab84)"
+                    : "#94a3b8",
+            }}
+          />
+        </div>
+        <div className="text-[11px] leading-snug text-dim">{tip}</div>
+      </div>
+    </div>
+  );
+}
+
+/** Animated Precipitation Card with falling rain streaks & live rising water-wave gauge. */
+export function PrecipitationVisualCard({
+  precipProb,
+  precipMm,
+  daySum,
+  weatherCode,
+}: {
+  precipProb: number;
+  precipMm: number;
+  daySum?: number;
+  weatherCode: number;
+}) {
+  const raining = isRainyHour({ precipProb, precipMm, weatherCode });
+  const isStorm = weatherCode >= 95;
+  const heavy = isStorm || precipProb >= 75 || precipMm >= 2;
+  const dropCount = raining ? (heavy ? 18 : 10) : 0;
+  const waveFillPct = Math.max(12, Math.min(82, precipProb * 0.72 + Math.min(20, precipMm * 5)));
+
+  const badge = isStorm
+    ? "Storm"
+    : precipProb >= 70 || precipMm >= 1.5
+      ? "High chance"
+      : raining
+        ? "Showers"
+        : "Dry";
+
+  const tip = isStorm
+    ? "Lightning & downpour — move gear indoors"
+    : heavy
+      ? "Bring rain covers, umbrellas & dry bags"
+      : raining
+        ? "Light showers possible — keep lens cloth handy"
+        : "Dry window — safe for open lighting & gear";
+
+  const drops = Array.from({ length: dropCount }, (_, i) => ({
+    left: (i * 37 + 6) % 94,
+    dur: heavy ? 0.68 + (i % 4) * 0.1 : 1.05 + (i % 4) * 0.14,
+    delay: -((i * 0.21) % 1.3),
+    h: heavy ? 15 + (i % 3) * 4 : 10 + (i % 3) * 3,
+  }));
+
+  return (
+    <div className="relative flex flex-col justify-between overflow-hidden rounded-xl border border-line/70 bg-bg p-3">
+      {dropCount > 0 && (
+        <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+          {drops.map((d, idx) => (
+            <span
+              key={idx}
+              className="precip-card-drop absolute top-0 block w-[1.5px] rounded-full"
+              style={
+                {
+                  left: `${d.left}%`,
+                  height: `${d.h}px`,
+                  background: "linear-gradient(180deg, rgba(125,211,252,0) 0%, rgba(125,211,252,0.85) 100%)",
+                  "--pdrop-dur": `${d.dur.toFixed(2)}s`,
+                  "--pdrop-delay": `${d.delay.toFixed(2)}s`,
+                } as React.CSSProperties
+              }
+            />
+          ))}
+        </div>
+      )}
+
+      <div className="relative z-10 flex items-center justify-between gap-2 text-[11px]">
+        <span className="font-medium text-dim">Precipitation</span>
+        <span
+          className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${
+            isStorm
+              ? "bg-bad/20 text-bad"
+              : raining
+                ? "bg-[#38bdf8]/20 text-[#7dd3fc]"
+                : "bg-good/15 text-good"
+          }`}
+        >
+          {badge}
+        </span>
+      </div>
+
+      {/* Animated Wave & Readout Tank */}
+      <div className="relative z-10 my-2 overflow-hidden rounded-lg border border-line/50 bg-card/60" style={{ height: 74 }}>
+        <div
+          className="pointer-events-none absolute inset-x-0 bottom-0 transition-[height] duration-500 ease-out"
+          style={{ height: `${raining ? waveFillPct : 14}%` }}
+        >
+          <div className="water-wave-track flex h-full w-[200%]">
+            <svg viewBox="0 0 200 40" preserveAspectRatio="none" className="h-full w-1/2">
+              <path
+                d="M0 12 Q 25 2, 50 12 T 100 12 T 150 12 T 200 12 L 200 40 L 0 40 Z"
+                fill={raining ? "#38bdf8" : "#64748b"}
+                fillOpacity={raining ? 0.3 : 0.12}
+              />
+            </svg>
+            <svg viewBox="0 0 200 40" preserveAspectRatio="none" className="h-full w-1/2">
+              <path
+                d="M0 12 Q 25 2, 50 12 T 100 12 T 150 12 T 200 12 L 200 40 L 0 40 Z"
+                fill={raining ? "#38bdf8" : "#64748b"}
+                fillOpacity={raining ? 0.3 : 0.12}
+              />
+            </svg>
+          </div>
+        </div>
+
+        <div className="relative z-10 flex h-full flex-col justify-between p-2.5">
+          <div className="flex items-baseline gap-0.5">
+            <span className="font-mono text-2xl font-semibold tracking-tight text-ink">
+              {Math.round(precipProb)}
+            </span>
+            <span className="text-xs text-dim">%</span>
+          </div>
+          <div className="flex items-center justify-between font-mono text-[10px] text-dim">
+            <span>{precipMm.toFixed(1)} mm/h</span>
+            {daySum !== undefined && <span className="text-[#7dd3fc]">{daySum.toFixed(1)} mm day</span>}
+          </div>
+        </div>
+      </div>
+
+      <div className="relative z-10 text-[11px] leading-snug text-dim">{tip}</div>
     </div>
   );
 }

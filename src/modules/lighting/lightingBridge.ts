@@ -196,7 +196,12 @@ html body .lx .lx-btn:active:not(:disabled){transform:scale(0.97)!important;}
 html body .lx .lx-btn[aria-pressed="true"]{
   background:var(--tint)!important;
   color:var(--accent)!important;
-  border-color:color-mix(in srgb,var(--accent) 35%,transparent)!important;
+  border-color:transparent!important;
+}
+/* Keep buttons inside pill toolbars (Move/Rotate, 3/4/Front/Top) concentric with the outer capsule */
+html body .lx .rounded-full .lx-btn{
+  border-radius:9999px!important;
+  border-color:transparent!important;
 }
 
 /* Match CineStage interactive fixture tiles & background scene cards */
